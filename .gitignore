@@ -4,3 +4,5 @@ datos/
 Thumbs.db
 desktop.ini
 *.log
+__pycache__/
+*.pyc
