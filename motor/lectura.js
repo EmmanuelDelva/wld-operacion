@@ -365,9 +365,11 @@ export const INSTRUCCION_IA = 'Al final de tu respuesta escribe una sola línea 
 // ---------- Semáforo: ¿le gana al azar? ----------
 
 // Compara una tasa de aciertos contra lo que daría el azar (la pura distancia, o 50 % en dirección).
-// Verde solo con al menos `minimo` casos, el intervalo del 95 % completo arriba del azar y R neto positivo.
-// Ámbar: llega más que el azar con certeza, pero falta muestra o con costos no gana.
+// Verde solo con al menos `minimo` casos, el intervalo del 95 % completo arriba del azar y al menos 0.10 R por operación
+// después de costos (la vara que pusieron ChatGPT y Gemini). Ámbar: llega más que el azar con certeza, pero falta muestra
+// o con costos no gana lo suficiente.
 // Rojo: con certeza, peor que el azar. Gris: no se distingue del azar.
+export const R_MINIMO = 0.10;
 export function semaforo({ n, exitos, azar, R = null, minimo = 150, contra = 'por distancia' }) {
   const fmt = x => Math.round(100 * x);
   if (!n || n < 30) return { nivel: 'muestra', clase: 'nd', etiqueta: 'muestra chica', texto: `${n || 0} casos: todavía no alcanza para medir` };
@@ -378,9 +380,9 @@ export function semaforo({ n, exitos, azar, R = null, minimo = 150, contra = 'po
   const hi = borde + 1.96 * se;
   const texto = `${fmt(p)} % contra ${fmt(azar)} % ${contra} · ${n.toLocaleString('es-MX')} casos` +
     (R != null ? ` · ${R >= 0 ? '+' : '−'}${Math.abs(R).toFixed(2)} R por operación` : '');
-  if (n >= minimo && lo > 0 && (R == null || R > 0)) return { nivel: 'verde', clase: 'up', etiqueta: 'le gana al azar', texto };
+  if (n >= minimo && lo > 0 && (R == null || R >= R_MINIMO)) return { nivel: 'verde', clase: 'up', etiqueta: 'le gana al azar', texto };
   if (hi < 0) return { nivel: 'rojo', clase: 'dn', etiqueta: 'peor que el azar', texto };
-  if (lo > 0) return { nivel: 'ambar', clase: 'wa', etiqueta: R != null && R <= 0 ? 'llega más que el azar, pero con costos pierde' : 'arriba del azar, falta muestra', texto };
+  if (lo > 0) return { nivel: 'ambar', clase: 'wa', etiqueta: R != null && R <= 0 ? 'llega más que el azar, pero con costos pierde' : R != null && R < R_MINIMO ? 'llega más que el azar, pero con costos casi no gana' : 'arriba del azar, falta muestra', texto };
   return { nivel: 'gris', clase: 'nd', etiqueta: R != null && R < 0 ? 'como el azar; con costos pierde' : 'como el azar', texto };
 }
 
@@ -393,7 +395,7 @@ export function semaforoR(lista, minimo = 150) {
   const lo = media - 1.96 * sd / Math.sqrt(n);
   const hi = media + 1.96 * sd / Math.sqrt(n);
   const base = { n, media, lo, hi, faltan: Math.max(0, minimo - n) };
-  if (n >= minimo && lo > 0) return { ...base, nivel: 'verde', clase: 'up', etiqueta: 'le gana al azar' };
+  if (n >= minimo && lo > 0 && media >= R_MINIMO) return { ...base, nivel: 'verde', clase: 'up', etiqueta: 'le gana al azar' };
   if (hi < 0) return { ...base, nivel: 'rojo', clase: 'dn', etiqueta: 'peor que el azar' };
   if (lo > 0) return { ...base, nivel: 'ambar', clase: 'wa', etiqueta: 'arriba del azar, falta muestra' };
   return { ...base, nivel: 'gris', clase: 'nd', etiqueta: 'como el azar' };

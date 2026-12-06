@@ -22,7 +22,7 @@ Perp WLD sigue igual en su propio repositorio; esta app no lo toca. Lo que guard
 8. **Bitácora automática**: la app anota sola cada plan que propone y cada patrón líder y los sigue con las velas de Binance. Tus operaciones entran con «Entré»; lo que dicen Claude, ChatGPT y Gemini, pegando su respuesta (el bloque que se les copia ya les pide terminar con la línea «VEREDICTO IA»). Cada jugador se compara con lo que daría el azar con la misma distancia, después de costos.
 9. **Patrones**, plegables: cada uno se abre para ver su detalle, cómo operarlo y lo medido. Order blocks y FVG llevan la etiqueta «sin ventaja»: se ven, pero no compiten en «¿Cuál sigo?» ni disparan planes.
 
-**Semáforo** (versión 6): el sesgo, el impulso, cada patrón y cada jugador de la bitácora llevan una etiqueta. Verde solo si le gana al azar con al menos 150 casos, con el intervalo del 95 % completo arriba y ganancia después de costos; ámbar si llega más que el azar pero falta muestra o con costos pierde; gris si no se distingue del azar; rojo si es peor.
+**Semáforo** (versión 6): el sesgo, el impulso, cada patrón y cada jugador de la bitácora llevan una etiqueta. Verde solo si le gana al azar con al menos 150 casos, con el intervalo del 95 % completo arriba y al menos 0.10 R por operación después de costos; ámbar si llega más que el azar pero falta muestra o con costos no gana lo suficiente; gris si no se distingue del azar; rojo si es peor.
 
 La vista anterior de francotirador y mapa del día (versión 4) quedó de respaldo en `respaldo/`.
 

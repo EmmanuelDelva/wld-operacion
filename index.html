@@ -1445,7 +1445,7 @@ function cardPatrones(D){
     }
     for(const x of P.pas) h+=`<div class="sub nd" style="margin:0 0 7px;padding-left:12px">○ ${fmtPatron(x)}</div>`;
     h+=`</div>`; first=false; }
-  h+='<div class="sub nd">Detección geométrica sobre velas cerradas — hipótesis a validar, no señales automáticas. Semáforo: verde solo si le gana al azar con al menos 150 casos, el intervalo completo arriba y ganancia después de costos.</div>';
+  h+='<div class="sub nd">Detección geométrica sobre velas cerradas — hipótesis a validar, no señales automáticas. Semáforo: verde solo si le gana al azar con al menos 150 casos, el intervalo completo arriba y al menos 0.10R por operación después de costos.</div>';
   return h+'</div>';
 }
 

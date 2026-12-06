@@ -98,6 +98,7 @@ prueba('el semáforo solo da verde cuando le gana al azar con muestra y costos',
   assert.equal(L.semaforo({ n: 400, exitos: 260, azar: 0.5, R: 0.2 }).nivel, 'verde');
   assert.equal(L.semaforo({ n: 120, exitos: 90, azar: 0.5, R: 0.2 }).nivel, 'ambar');
   assert.equal(L.semaforo({ n: 10, exitos: 9, azar: 0.5 }).nivel, 'muestra');
+  assert.equal(L.semaforo({ n: 861, exitos: 474, azar: 0.5, R: 0.008 }).nivel, 'ambar', 'gana tan poco que no llega a verde');
   assert.equal(L.semaforoR(Array(200).fill(0).map((_, i) => (i % 2 ? 1.4 : -1))).nivel, 'verde');
   assert.equal(L.semaforoR(Array(60).fill(0).map((_, i) => (i % 2 ? 1 : -1))).nivel, 'gris');
 });
