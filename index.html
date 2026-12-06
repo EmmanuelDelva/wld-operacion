@@ -183,6 +183,22 @@
     font-variant-numeric:tabular-nums}
   .exec .b .x{font-size:10.5px;color:var(--dim);margin-top:1px}
 
+
+  /* Distribución visual de beneficios · sólo presentación */
+  .beneficios{margin:13px 0 4px;padding:12px;background:rgba(0,0,0,.19);border:1px solid var(--line);border-radius:11px}
+  .benef-head{display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+  .benef-head h3{font-size:14px;margin:0;font-weight:750;color:var(--tx)}
+  .benef-head span,.benef-caption{font-size:10.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .benef-bar{display:flex;gap:3px;height:22px;border-radius:5px;overflow:hidden;margin:5px 0 10px}
+  .benef-bar span{display:grid;place-items:center;font-size:11px;font-weight:800;color:#071d16;min-width:0}
+  .benef-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+  .benef-steps>div{display:flex;flex-direction:column;gap:2px;padding:7px 5px;background:var(--card2);border-radius:6px}
+  .benef-steps b{font-size:15px;font-variant-numeric:tabular-nums}
+  .benef-total{margin-top:12px;padding:10px 0 7px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .benef-total>div{display:flex;flex-direction:column}
+  .benef-total strong{font-size:22px;font-variant-numeric:tabular-nums}
+  .benef-total>strong{font-size:16px}
+
   /* ── escalera de salida ── */
   .esc{margin-top:4px}
   .esc .paso{display:flex;align-items:center;gap:10px;padding:10px 0;
@@ -2516,6 +2532,7 @@ function render(D, eq, estilo, E, sym){
         return `<div class="b"><div class="k">${t.tag} · ${Math.round(t.frac*100)}%</div><div class="n">${f(t.px)}</div>
           <div class="x">${t.rn>=0?"+":""}${t.rn.toFixed(2)}R · ${pctDe(p.entry,t.px)}</div>
           ${al?`<div class="x ${al.c}">${al.txt}</div>`:""}</div>`; }).join("")}</div>`:""}
+      ${renderDistribucion(p,G.d,f)}
       <div class="exec">
         ${p.qty?`<div class="b"><div class="k">Cantidad</div>
           <div class="n">${p.qty.toLocaleString()}</div><div class="x">${base} · ${p.notional.toFixed(0)} USDT</div></div>
@@ -2799,6 +2816,30 @@ function salidaEscalonada(p, D, G, a, entry, rU, sg, contra, notReal, friUsd, fr
   p.esperanza = 0.553*p.rGanadora - 0.447*1.0;
   p.esperanzaSinStop = 0.553*p.rGanadora - 0.447*1.69;
   return p;
+}
+
+// ⟦ChatGPT · 2026-12-06⟧ — presentación del plan existente; no cambia su motor.
+function renderDistribucion(p, dir, formatPrice) {
+  if (!p || !Array.isArray(p.tps) || p.tps.length!==3 || ![p.entry,p.stop].every(v=>Number.isFinite(v)&&v>0) || !p.tps.every(t=>Number.isFinite(t.px)&&t.px>0&&Number.isFinite(t.rn)&&Number.isFinite(t.frac)&&t.frac>0) || Math.abs(p.tps.reduce((s,t)=>s+t.frac,0)-1)>0.0001) return "";
+  const sign=dir==="long"?1:dir==="short"?-1:0;
+  if (!sign || (p.entry-p.stop)*sign<=0 || p.tps.some((t,i)=>(t.px-(i?p.tps[i-1].px:p.entry))*sign<=0)) return "";
+  const fmtR=v=>(v>=0?"+":"−")+Math.abs(v).toFixed(2)+"R";
+  const money=v=>(v>=0?"+":"−")+Math.abs(v).toFixed(2)+" USDT";
+  const hasRisk=Number.isFinite(p.riesgoUsd)&&p.riesgoUsd>0;
+  const cash=v=>hasRisk?money(v*p.riesgoUsd):"";
+  const colors=["#198f65","#31bf87","#79e2b2"];
+  let sum=0;
+  const steps=p.tps.map((t,i)=>{const contribution=t.frac*t.rn;sum+=contribution;return {t,i,contribution,total:sum};});
+  const total=steps[2].total;
+  const ys=[34,80,126,172,218];
+  const levels=[...steps.slice().reverse().map(s=>({name:"TP"+(s.i+1)+" · "+Math.round(s.t.frac*100)+"%",px:s.t.px,detail:fmtR(s.t.rn)+" por tramo",color:"var(--ok)"})),{name:"Entrada",px:p.entry,detail:"0R",color:"var(--acc)"},{name:"Stop",px:p.stop,detail:"−1R nominal",color:"var(--no)"}];
+  const rows=levels.map((l,i)=>`<line x1="10" x2="330" y1="${ys[i]}" y2="${ys[i]}" stroke="${l.color}" stroke-dasharray="4 4" opacity=".45"/><text x="10" y="${ys[i]-8}" fill="${l.color}" font-size="12" font-weight="700">${l.name}</text><text x="330" y="${ys[i]-8}" text-anchor="end" fill="var(--tx)" font-size="12" font-weight="700">${formatPrice(l.px)}</text><text x="330" y="${ys[i]+14}" text-anchor="end" fill="var(--dim)" font-size="10">${l.detail}</text>`).join("");
+  return `<section class="beneficios" aria-label="Distribución de beneficios"><div class="benef-head"><h3>Distribución de beneficios</h3><span>${dir==="long"?"LONG":"SHORT"} · plan teórico</span></div>
+  <svg viewBox="0 0 340 235" role="img" aria-label="Escalera de entrada, stop y tres objetivos; orden favorable, no escala de precio" width="100%" style="display:block;max-height:270px">${rows}<path d="M125 172 L145 126 L165 80 L185 34" fill="none" stroke="var(--ok)" stroke-width="2" stroke-dasharray="5 4" opacity=".85"/><path d="M125 172 L105 218" fill="none" stroke="var(--no)" stroke-width="1.5" stroke-dasharray="3 4" opacity=".65"/><circle cx="125" cy="172" r="4" fill="var(--acc)"/>${[126,80,34].map((y,i)=>`<circle cx="${145+i*20}" cy="${y}" r="3.5" fill="var(--ok)"/>`).join("")}</svg>
+  <div class="benef-bar" role="img" aria-label="Reparto de la posición: ${steps.map(s=>Math.round(s.t.frac*100)+" por ciento").join(", ")}">${steps.map(s=>`<span style="flex:${s.t.frac};background:${colors[s.i]}">${Math.round(s.t.frac*100)}%</span>`).join("")}</div>
+  <div class="benef-steps">${steps.map(s=>`<div><span class="benef-caption">TP${s.i+1} · aporta</span><b class="${s.contribution>=0?"up":"dn"}">${fmtR(s.contribution)}</b><span class="benef-caption">Acumulado ${fmtR(s.total)}</span>${hasRisk?`<span class="benef-caption">${cash(s.total)}</span>`:""}</div>`).join("")}</div>
+  <div class="benef-total"><div><span class="benef-caption">Si alcanza los tres TP</span><strong class="${total>=0?"up":"dn"}">${fmtR(total)}</strong></div>${hasRisk?`<strong class="${total>=0?"up":"dn"}">${cash(total)}</strong>`:""}</div>
+  <div class="sub">R netos estimados por el motor, ponderados por el porcentaje de salida. Acumulados suponen que el resto sale en equilibrio neto. El trailing y los costos reales pueden cambiar el resultado. Esquema sin escala; no predice el recorrido ni implica ejecución.</div></section>`;
 }
 
 function dimensionar(D,G,eq,riesgo,estilo,E,TC,sym,contra,contra8){
