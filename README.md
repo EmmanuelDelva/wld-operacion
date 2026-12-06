@@ -1,6 +1,6 @@
 # wld-operacion
 
-App para operar WLD/USDT perpetuo en Binance. Es una sola app: la lectura de Perp WLD v2.7 (sesgo, ¿cuál sigo?, ejecución, patrones, radar y avisos) unida con la app de operación, más lo que se agregó en la versión 5.
+App para operar WLD/USDT perpetuo en Binance. Es una sola app: la lectura de Perp WLD v2.7 (sesgo, ¿cuál sigo?, ejecución, patrones, radar y avisos) unida con la app de operación, más lo que se agregó en las versiones 5 y 6.
 
 Perp WLD sigue igual en su propio repositorio; esta app no lo toca. Lo que guarda en el teléfono va con su propio prefijo, aunque las dos vivan en el mismo dominio.
 
@@ -16,11 +16,15 @@ Perp WLD sigue igual en su propio repositorio; esta app no lo toca. Lo que guard
 2. **Sesgo del mercado con las 12 temporalidades**. Manda el grande: 1 S, 1 D y 4 h pesan 60 %.
 3. **¿Cuál sigo?**: primero el impulso que sigue el mercado (dónde nació, hasta dónde llega, cuánto ha devuelto, dónde muere y dónde se extiende); después la estructura que lidera el ranking, con lo medido en la historia.
 4. **Ejecución**: entrada, stop y los tres TP siempre, con lo que paga cada uno y si cae dentro de lo que suele recorrer el bloque o el día. Debajo, cantidad, apalancamiento y riesgo cuando el tamaño se puede ejecutar.
-5. **Hasta dónde puede llegar**: recorrido típico y amplio del bloque de 6 horas y del día, medido con los últimos 90 días.
-6. **Flujo en vivo**: compra y venta a mercado en 5 min, 15 min y 1 h, open interest de la última hora y liquidaciones desde que abriste la app.
-7. **Bitácora automática**: la app anota sola cada plan que propone y cada patrón líder y los sigue con las velas de Binance. Lo que dicen Claude, ChatGPT y Gemini entra pegando su respuesta (el bloque que se les copia ya les pide terminar con la línea «VEREDICTO IA»). Lleva la cuenta de quién acierta.
-8. **Patrones**, plegables: cada uno se abre para ver su detalle, cómo operarlo y lo medido.
-9. **Vista de francotirador y mapa del día** (`operacion.html`): la versión 4 completa, con lo que manda por medias, las opciones macro y micro, el mapa del día y las señales.
+5. **Francotirador · la mira** (versión 6): toma cualquier idea (el plan del sistema, el patrón líder, la última IA o la tuya, con lado y precio) y arma el disparo: entrada con orden límite, stop detrás de la estructura más medio ATR de 15 m con un mínimo de 1.5 %, los tres TP en los niveles típico y amplio del bloque y del día, la probabilidad de llegar a cada uno, el costo con límite y a mercado, lo que vale la escalera si el precio se mueve al azar y el tamaño. El botón «Entré» registra tu operación en la bitácora con el flujo, el open interest y las liquidaciones de ese momento.
+6. **Hasta dónde puede llegar**: recorrido típico y amplio del bloque de 6 horas y del día, medido con los últimos 90 días.
+7. **Flujo en vivo**: compra y venta a mercado en 5 min, 15 min y 1 h, open interest de la última hora y liquidaciones desde que abriste la app.
+8. **Bitácora automática**: la app anota sola cada plan que propone y cada patrón líder y los sigue con las velas de Binance. Tus operaciones entran con «Entré»; lo que dicen Claude, ChatGPT y Gemini, pegando su respuesta (el bloque que se les copia ya les pide terminar con la línea «VEREDICTO IA»). Cada jugador se compara con lo que daría el azar con la misma distancia, después de costos.
+9. **Patrones**, plegables: cada uno se abre para ver su detalle, cómo operarlo y lo medido. Order blocks y FVG llevan la etiqueta «sin ventaja»: se ven, pero no compiten en «¿Cuál sigo?» ni disparan planes.
+
+**Semáforo** (versión 6): el sesgo, el impulso, cada patrón y cada jugador de la bitácora llevan una etiqueta. Verde solo si le gana al azar con al menos 150 casos, con el intervalo del 95 % completo arriba y ganancia después de costos; ámbar si llega más que el azar pero falta muestra o con costos pierde; gris si no se distingue del azar; rojo si es peor.
+
+La vista anterior de francotirador y mapa del día (versión 4) quedó de respaldo en `respaldo/`.
 
 ## Lo medido con toda la historia de WLD
 
@@ -30,14 +34,15 @@ Del 24 de julio de 2023 al 30 de noviembre de 2026, con velas de 5 m del archivo
 - **Impulsos**: la probabilidad de que el precio vuelva al extremo del impulso antes de romper su origen es la misma que da la distancia (por ejemplo, 57 % con 38 a 50 % devuelto).
 - **Patrones**, medidos como los ve la app en vivo (entrada al cierre de la vela que confirma o en el borde de la zona, stop e invalidación de la app, costo de 0.20 %): llegan a su objetivo lo mismo que da la distancia y dejan entre −0.4 R y 0 R por operación. El dato de la ventana de 210 velas («2 de 2») no sirve para decidir; el de la historia sí.
 - **Tamaño del movimiento**: sí se repite (correlación 0.5 entre un bloque de 4 h y los seis anteriores). Por eso la app dice hasta dónde suele llegar el precio y si tus TP caben.
+- **Francotiradores** (6 de diciembre de 2026): se midieron los diseños que propusieron ChatGPT (recuperación tras barrido, continuación con retesteo y orden límite en el 50 % del impulso), Gemini (rechazo en el retroceso del impulso y en el extremo típico del bloque) y Claude (agotamiento del alcance amplio). Todos llegan a sus objetivos lo mismo que da la distancia y antes de costos ganan cero; con costos pierden entre 0.04 y 0.59 R por operación. Por eso la mira no promete dirección: da el precio de cada disparo y baja el costo.
 
 ## Pruebas
 
 Hace falta Node 18 o más nuevo.
 
 ```
-node pruebas/lectura.mjs        # lectura nueva, con datos fabricados
-node pruebas/autoprueba.mjs     # motor de la vista de operación, con datos fabricados
+node pruebas/lectura.mjs        # lectura, mira y semáforo, con datos fabricados
+python3 pruebas/francotiradores/medir_gemini.py <velas de 5 m en JSON>       # y medir_modalidades.py, medir_agotamiento.py
 node pruebas/medir-impulsos.mjs <velas de 5 m en JSON> <salida.json>
 node pruebas/medir-patrones.mjs index.html <velas de 5 m en JSON> <salida.json>
 node pruebas/armar-medido.mjs <impulsos.json> <patrones.json>   # rehace motor/medido.js
@@ -48,11 +53,10 @@ Las velas de 5 m salen de `data.binance.vision` (el archivo público de Binance)
 ## Carpetas
 
 - `index.html`: la app (la lectura y la pantalla).
-- `motor/lectura.js`: impulsos, alcance, flujo, bitácora y respuestas de las IA. Corre igual en el teléfono y en Node.
+- `motor/lectura.js`: impulsos, alcance, flujo, bitácora, respuestas de las IA, la mira y el semáforo. Corre igual en el teléfono y en Node.
 - `motor/medido.js`: lo medido con la historia.
-- `operacion.html`, `app.js` y `motor/motor.js`: la vista de francotirador y mapa del día (versión 4).
-- `reglas/` y `docs/`: reglas y evidencia de la versión 4.
-- `pruebas/`: pruebas y mediciones.
+- `pruebas/`: pruebas y mediciones; `pruebas/francotiradores/` tiene la medición de los diseños de las tres IA.
+- `respaldo/`: la vista de francotirador y mapa del día de la versión 4, con su motor, reglas, evidencia y pruebas. Sigue abriendo en `respaldo/operacion.html`, pero ya no se usa.
 
 ## Aviso
 

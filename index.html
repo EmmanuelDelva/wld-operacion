@@ -242,6 +242,17 @@
   textarea{background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:9px;padding:8px;font:inherit;font-size:12.5px;box-sizing:border-box}
 
   @media (max-width:390px){ .hero .px{font-size:31px} .sesgo .dir{font-size:25px} .tfrow div{font-size:9px} }
+  .semaf{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.2px;padding:1px 7px;border-radius:9px;
+    border:1px solid var(--line2);color:var(--dim);vertical-align:1px;white-space:nowrap;line-height:1.5}
+  .semaf.verde{color:var(--ok);border-color:rgba(47,209,140,.5);background:var(--ok-soft)}
+  .semaf.ambar{color:var(--warn);border-color:rgba(245,177,61,.5);background:var(--warn-soft)}
+  .semaf.rojo{color:var(--no);border-color:rgba(255,84,104,.5);background:var(--no-soft)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  button.chipb{width:auto;flex:0 0 auto;background:var(--card2);border:1px solid var(--line);color:var(--dim);font-size:12.5px;font-weight:650;
+    padding:7px 11px;border-radius:var(--r-pill);min-height:36px;cursor:pointer}
+  button.chipb.on{color:var(--tx);border-color:var(--acc);background:var(--acc-soft)}
+  button.chipb.on.up{color:var(--ok);border-color:rgba(47,209,140,.6);background:var(--ok-soft)}
+  button.chipb.on.dn{color:var(--no);border-color:rgba(255,84,104,.6);background:var(--no-soft)}
 </style>
 </head>
 <body>
@@ -296,12 +307,6 @@
   <div id="alinfo" class="sub" style="margin:-4px 2px 8px;display:none"></div>
 
   <div id="out"></div>
-
-  <div class="card" style="padding:12px 14px">
-    <div style="font-size:13px;font-weight:750">Vista de francotirador y mapa del día</div>
-    <div class="sub">Lo que manda por medias, opciones macro y micro, mapa del día por horario, boleta y señales medidas.
-      <a href="operacion.html" style="color:var(--acc2)">Abrir →</a></div>
-  </div>
 
   <div class="foot">
     Datos directos de Binance USD-M desde <b>este dispositivo</b> — sin servidor intermedio.<br>
@@ -1023,6 +1028,8 @@ function patVelas(v,a,nivRef){
 }
 
 const PAT_ACT=["FORMÁNDOSE","CONFIRMADO","VIGENTE","SEÑAL"];
+// v6: medidos con toda la historia de WLD, no le ganan al azar: se muestran pero no compiten ni disparan planes
+const SIN_VENTAJA=/Order Block|FVG/;
 // Tipos con desenlace BINARIO medible → solo de estos se calcula win-rate.
 // (Sweeps/BOS/CHoCH/velas son eventos sin condición de fallo: no se cuentan.)
 const PAT_MED={"Doble techo":1,"Doble suelo":1,"Triple techo":1,"Triple suelo":1,
@@ -1305,6 +1312,7 @@ function rankPatrones(D, SES){
   for(const tf of Object.keys(D.pat)){
     for(const x of (D.pat[tf].act||[])){
       if(x.estado==="SEÑAL"&&!x.dir) continue;               // doji/inside solos no compiten
+      if(SIN_VENTAJA.test(x.tipo)) continue;                 // v6: order blocks y FVG no compiten
       let s=2; const por=[], contra=[];
       // 1) histórico (solo tipos medibles)
       const PV=MED&&MED.PATRONES&&MED.PATRONES[tf]&&MED.PATRONES[tf][x.tipo];
@@ -1369,7 +1377,8 @@ function cardLider(RANK,D){
       (x.stop!=null?"":"cierre al otro lado de la zona · ")+rel,0]);
   }
   const PV=MED&&MED.PATRONES&&MED.PATRONES[L.tf]&&MED.PATRONES[L.tf][x.tipo];
-  if(PV&&PV.n>=20) niv.push(["Llega al objetivo · historia",`${Math.round(100*PV.w/PV.n)}%`,`${PV.n.toLocaleString()} casos de ${L.tf} · por distancia sería ${Math.round(100*PV.azar)}% · ${PV.R>=0?"+":""}${PV.R.toFixed(2)}R por operación${x.hist?` · en esta ventana ${x.hist.w} de ${x.hist.n}`:""}`,0]);
+  const smL=PV&&LECT?LECT.semaforo({n:PV.n, exitos:PV.w, azar:PV.azar, R:PV.R}):null;
+  if(PV&&PV.n>=20) niv.push(["Llega al objetivo · historia",`${Math.round(100*PV.w/PV.n)}%`,`${smL?smL.etiqueta+" · ":""}${PV.n.toLocaleString()} casos de ${L.tf} · por distancia sería ${Math.round(100*PV.azar)}% · ${PV.R>=0?"+":""}${PV.R.toFixed(2)}R por operación${x.hist?` · en esta ventana ${x.hist.w} de ${x.hist.n}`:""}`,0]);
   else if(x.hist) niv.push(["Acierto en esta ventana",`${x.hist.p}%`,`${x.hist.w} de ${x.hist.n}${x.hist.n<5?" · ⚠ muestra chica":""} · sin medición larga para este tipo`,0]);
   // si queda un número impar de cajas a media anchura, la última se estira
   if(niv.filter(n=>!n[3]).length%2===1){ for(let i=niv.length-1;i>=0;i--){ if(!niv[i][3]){ niv[i][3]=1; break; } } }
@@ -1379,6 +1388,7 @@ function cardLider(RANK,D){
       <div style="flex:1;font-size:17px;font-weight:800;letter-spacing:-.3px;min-width:0" class="${x.dir==="long"?"up":x.dir==="short"?"dn":"nd"}">${fmt(L)}</div>
       <span class="pill" style="flex:0 0 auto">${x.estado}</span>
       <span class="pill" style="flex:0 0 auto;color:var(--acc2);border-color:rgba(109,155,255,.4)">score ${L.score.toFixed(1)}/10</span></div>
+    <div style="margin-top:4px">${chipSem(smL, true)}</div>
     ${niv.length?`<div class="exec" style="margin-top:10px">${niv.map(n=>`<div class="b${n[3]?" full":""}"><div class="k">${n[0]}</div><div class="n" style="font-size:${String(n[1]).length>14?"13.5":"18"}px${n[0].startsWith("Invalida")?";color:var(--no)":n[0].startsWith("Objetivo")?";color:var(--ok)":""}">${n[1]}</div>${n[2]?`<div class="x">${n[2]}</div>`:""}</div>`).join("")}</div>`:""}
     <div class="sub" style="margin-top:8px">${fmtPatron(x,true)}</div>
     ${L.por.length?`<div class="sub" style="margin-top:6px"><span class="up">✓</span> ${L.por.join(" · ")}</div>`:""}
@@ -1389,7 +1399,7 @@ function cardLider(RANK,D){
       RANK.slice(1,4).map(r=>`<div class="kv"><span class="k">${fmt(r)} · ${r.x.estado.toLowerCase()}</span><span class="v nd">${r.score.toFixed(1)}<span style="color:var(--dim2);font-size:11px">/10</span></span></div>
         <div style="height:3px;border-radius:2px;background:rgba(0,0,0,.3);margin:1px 0 5px;overflow:hidden"><div style="height:100%;width:${(r.score*10).toFixed(0)}%;background:var(--line2);border-radius:2px"></div></div>`).join("")+`</div>`;
   }
-  h+=`<div class="sub nd" style="margin-top:8px">Score = lo medido en la historia de WLD contra lo que da la distancia (o la ventana de 210 velas si no hay medición) + sesgo + marco + estado + flujo + cercanía. Es síntesis mecánica: el juicio sigue siendo tuyo.</div></div>`;
+  h+=`<div class="sub nd" style="margin-top:8px">Score = lo medido en la historia de WLD contra lo que da la distancia (o la ventana de 210 velas si no hay medición) + sesgo + marco + estado + flujo + cercanía. Order blocks y FVG no compiten: no le ganan al azar. Es síntesis mecánica: el juicio sigue siendo tuyo.</div></div>`;
   return h;
 }
 
@@ -1425,15 +1435,17 @@ function cardPatrones(D){
       const col=x.dir==="long"?"var(--ok)":x.dir==="short"?"var(--no)":"var(--dim2)";
       const cls=x.dir==="long"?"up":x.dir==="short"?"dn":"nd";
       const PV=MED&&MED.PATRONES&&MED.PATRONES[tf]&&MED.PATRONES[tf][x.tipo];
-      h+=`<details class="pat" style="border-left:2px solid ${col}"><summary><span class="${cls}">${x.tipo}${x.dir?` ${x.dir==="long"?"↑":"↓"}`:""}</span> <span class="pill" style="margin-left:4px">${x.estado}</span>${PV&&PV.n>=20?` <span class="nd" style="font-size:11px;font-weight:600">· historia ${Math.round(100*PV.w/PV.n)}%</span>`:""}</summary>
+      const sv=SIN_VENTAJA.test(x.tipo), smP=PV&&LECT?LECT.semaforo({n:PV.n, exitos:PV.w, azar:PV.azar, R:PV.R}):null;
+      h+=`<details class="pat" style="border-left:2px solid ${col}"><summary><span class="${cls}">${x.tipo}${x.dir?` ${x.dir==="long"?"↑":"↓"}`:""}</span> <span class="pill" style="margin-left:4px">${x.estado}</span>${PV&&PV.n>=20?` <span class="nd" style="font-size:11px;font-weight:600">· historia ${Math.round(100*PV.w/PV.n)}%</span>`:""} ${sv?'<span class="semaf rojo">sin ventaja</span>':chipSem(smP, !!PAT_MED[x.tipo]||!PV)}</summary>
+        ${sv?'<div class="sub dn" style="margin-top:2px">Sin ventaja medida: se muestra para leer el gráfico, pero no dispara planes ni compite en «¿Cuál sigo?».</div>':""}
         <div class="sub" style="margin-top:2px">${fmtPatron(x,true)}</div>
         <div class="sub pbk" style="margin-top:4px">→ ${PB[x.tipo]||""}</div>
-        ${PV&&PV.n>=20?`<div class="sub nd" style="margin-top:4px">Medido como lo ve la app en vivo: llegó al objetivo ${Math.round(100*PV.w/PV.n)}% de ${PV.n.toLocaleString()} veces en ${tf}; por pura distancia sería ${Math.round(100*PV.azar)}%; ${PV.R>=0?"+":""}${PV.R.toFixed(2)}R por operación con costos.</div>`:""}
+        ${PV&&PV.n>=20?`<div class="sub nd" style="margin-top:4px">Medido como lo ve la app en vivo: llegó al objetivo ${Math.round(100*PV.w/PV.n)}% de ${PV.n.toLocaleString()} veces en ${tf}; por pura distancia sería ${Math.round(100*PV.azar)}%; ${PV.R>=0?"+":""}${PV.R.toFixed(2)}R por operación con costos${smP?` · semáforo: ${smP.etiqueta}`:""}.</div>`:""}
       </details>`;
     }
     for(const x of P.pas) h+=`<div class="sub nd" style="margin:0 0 7px;padding-left:12px">○ ${fmtPatron(x)}</div>`;
     h+=`</div>`; first=false; }
-  h+='<div class="sub nd">Detección geométrica sobre velas cerradas — hipótesis a validar, no señales automáticas.</div>';
+  h+='<div class="sub nd">Detección geométrica sobre velas cerradas — hipótesis a validar, no señales automáticas. Semáforo: verde solo si le gana al azar con al menos 150 casos, el intervalo completo arriba y ganancia después de costos.</div>';
   return h+'</div>';
 }
 
@@ -1789,7 +1801,8 @@ function bloqueImpulso(D){
   const col=baja?"dn":"up", nom=baja?"BAJISTA":"ALCISTA";
   const est={sano:"sano","corrigiendo":"corrigiendo","en duda":"en duda",roto:"roto"}[M.estado]||M.estado;
   const H=MED&&MED.IMPULSOS&&MED.IMPULSOS[M.marco]&&MED.IMPULSOS[M.marco][M.tramo];
-  const prob=H?`<div class="sub" style="margin-top:6px">Toca antes ${f(M.extiende)} que ${f(M.muere)}:
+  const smI=H&&LECT?LECT.semaforo({n:H.n, exitos:H.sigue, azar:H.azar}):null;
+  const prob=H?`<div class="sub" style="margin-top:6px">${chipSem(smI)} Toca antes ${f(M.extiende)} que ${f(M.muere)}:
       <b>${Math.round(100*H.sigue/H.n)}%</b> de ${H.n.toLocaleString()} casos de ${ROT_TF[M.marco]} en la historia.
       Es lo mismo que da la distancia (${Math.round(100*H.azar)}%): el impulso no trae ventaja propia, te dice dónde estás.</div>`:"";
   const dentro=J.dentro?`<div class="sub" style="margin-top:6px">Dentro de él: ${ROT_TF[J.dentro.marco]} ${J.dentro.dir<0?"↓":"↑"}
@@ -1959,21 +1972,32 @@ function bitEvaluar(D){
   }
   if(cambio) bitGuardar(a);
 }
+// Costo estimado de una idea en R: el que se guardó al registrarla o, si no hay, comisión de cuenta regular más deslizamiento.
+function costoDe(x){ if(typeof x.costoR==="number") return x.costoR;
+  const S=Math.abs(x.entrada-x.stop); return S?((x.tipo==="limite"?0.0008:0.0014)*x.entrada/S):0; }
 function marcador(a,src){
   const de=a.filter(x=>x.src===src);
   const cer=de.filter(x=>x.res&&x.res.estado==="cerrada");
   if(src==="patrón"){ const con=cer.filter(x=>x.res.ok!=null); const ok=con.filter(x=>x.res.ok).length;
-    return {n:de.length, cerradas:con.length, txt:con.length?`${Math.round(100*ok/con.length)}% llegó al objetivo (${ok} de ${con.length})`:"aún sin cierres"}; }
+    const azar=con.length?con.reduce((s,x)=>{ const di=Math.abs(x.ref-x.invalida), dob=Math.abs(x.objetivo-x.ref); return s+(di+dob?di/(di+dob):0); },0)/con.length:0;
+    const sem=LECT&&con.length?LECT.semaforo({n:con.length, exitos:ok, azar}):null;
+    return {n:de.length, cerradas:con.length, sem, txt:con.length?`${Math.round(100*ok/con.length)}% llegó al objetivo (${ok} de ${con.length}) · por distancia ${Math.round(100*azar)}%`:"aún sin cierres"}; }
   const esp=de.filter(x=>!x.dir).length;
   const conR=cer.filter(x=>typeof x.res.R==="number");
   const tp1=conR.filter(x=>x.res.tps>=1).length;
-  const R=conR.reduce((s,x)=>s+x.res.R,0);
-  return {n:de.length, cerradas:conR.length, txt:conR.length?`TP1 antes del stop ${Math.round(100*tp1/conR.length)}% · ${R>=0?"+":""}${(R/conR.length).toFixed(2)}R por idea (${conR.length})`:(esp?`${esp} veces dijo esperar`:"aún sin cierres")};
+  const azar=conR.length?conR.reduce((s,x)=>{ const S=Math.abs(x.entrada-x.stop), d1=Math.abs(x.tps[0]-x.entrada); return s+(S+d1?S/(S+d1):0); },0)/conR.length:0;
+  const netos=conR.map(x=>x.res.R-costoDe(x));
+  const media=netos.length?netos.reduce((s,v)=>s+v,0)/netos.length:0;
+  const sem=LECT&&conR.length?LECT.semaforoR(netos,150):null;
+  return {n:de.length, cerradas:conR.length, sem, txt:conR.length?`TP1 antes del stop ${Math.round(100*tp1/conR.length)}% · por distancia ${Math.round(100*azar)}% · ${media>=0?"+":"−"}${Math.abs(media).toFixed(2)}R netos por idea (${conR.length} cerradas${sem&&sem.faltan?`, faltan ${sem.faltan} para poder dar verde`:""})`:(esp?`${esp} veces dijo esperar`:"aún sin cierres")};
 }
 function cardBitacora(){
   const a=bitLeer().filter(x=>x.sym===SYM);
-  const fuentes=[["sistema","El sistema (plan de ejecución)"],["patrón","El patrón líder de «¿Cuál sigo?»"],["Claude","Claude"],["ChatGPT","ChatGPT"],["Gemini","Gemini"]];
-  const filas=fuentes.map(([s,n])=>{ const m=marcador(a,s); return `<div class="kv"><span class="k">${n}</span><span class="v">${m.n?m.txt:'<span class="nd">sin registros</span>'}</span></div>`; }).join("");
+  const fuentes=[["Emmanuel","Tú (botón «Entré» de la mira)"],["sistema","El sistema (plan de ejecución)"],["patrón","El patrón líder de «¿Cuál sigo?»"],["Claude","Claude"],["ChatGPT","ChatGPT"],["Gemini","Gemini"]];
+  const filas=fuentes.map(([s,n])=>{ const m=marcador(a,s);
+    if(!m.n) return `<div class="kv"><span class="k">${n}</span><span class="v nd">sin registros</span></div>`;
+    if(!m.sem) return `<div class="kv"><span class="k">${n}</span><span class="v nd">${m.txt}</span></div>`;
+    return `<div class="kv"><span class="k">${n}</span><span class="v">${chipSem(m.sem)}</span></div><div class="sub" style="text-align:right">${m.txt}</div>`; }).join("");
   const est=x=>{ const r=x.res; if(!x.dir) return "esperar"; if(!r) return "abierta";
     if(r.estado==="cerrada") return x.src==="patrón"?(r.motivo):(`${r.motivo}${typeof r.R==="number"?` · ${r.R>=0?"+":""}${r.R.toFixed(2)}R`:""}`);
     return r.estado+(r.tps?` · ya tocó TP${r.tps}`:""); };
@@ -1981,9 +2005,10 @@ function cardBitacora(){
       ${x.dir?`<span class="${x.dir==="long"?"up":"dn"}">${x.dir.toUpperCase()}</span>`:"esperar"}
       ${x.src==="patrón"?`${x.tipo} ${x.tf} · objetivo ${f(x.objetivo)} · invalida ${f(x.invalida)}`:x.dir?`${x.setup?x.setup+" "+x.tf+" · ":""}entrada ${f(x.entrada)} · stop ${f(x.stop)} · TP ${x.tps.map(f).join("/")}`:""}
       → <b>${est(x)}</b></div>`).join("")||`<div class="sub nd">Todavía no hay ideas registradas en esta moneda.</div>`;
-  return `<div class="card"><h2>Bitácora automática</h2>
+  return `<div class="card" id="bitacora"><h2>Bitácora automática</h2>
     <div class="sub" style="margin:-4px 0 6px">La app anota sola cada plan que propone y cada patrón líder, y los sigue con las velas de Binance.
-      Lo que dicen Claude, ChatGPT y Gemini entra pegando su respuesta.</div>
+      Tus operaciones entran con el botón «Entré» de la mira; lo que dicen Claude, ChatGPT y Gemini, pegando su respuesta.
+      Cada uno se compara con lo que daría el azar con la misma distancia.</div>
     ${filas}
     <details class="mini"><summary>Últimas ideas</summary><div style="padding-top:2px">${lista}</div></details>
     <details class="mini"><summary>Registrar la respuesta de una IA</summary><div style="padding-top:6px">
@@ -2015,6 +2040,107 @@ function exportarBitacora(){
   setTimeout(()=>URL.revokeObjectURL(u),4000);
 }
 
+// ── v6: semáforo en pantalla ──
+function chipSem(sm, sinMedir){ if(!sm) return sinMedir?'<span class="semaf muestra">sin medir en la historia</span>':"";
+  return `<span class="semaf ${sm.nivel}" title="${sm.texto||""}">${sm.etiqueta}</span>`; }
+
+// ── v6: el francotirador como mira ──
+// Toma cualquier idea (el plan del sistema, el patrón líder, la última IA o la tuya), aleja el stop del ruido,
+// pone los 3 TP donde suele llegar el precio hoy y dice cuánto vale cada uno.
+const MIRA_K="mira:v1";
+let MIRA_ULT=null;
+function miraEstado(){ try{ const x=JSON.parse(LS.getItem(MIRA_K)||"{}"); return x&&typeof x==="object"?x:{}; }catch(e){ return {}; } }
+function miraGuardar(x){ try{ LS.setItem(MIRA_K, JSON.stringify(x)); }catch(e){} }
+function fuentesMira(){
+  if(!LAST) return {};
+  const {D,G,plan,RANK}=LAST, F={};
+  if(G&&plan&&plan.entry&&plan.stop) F.sistema={lado:G.d==="long"?1:-1, entrada:plan.entry, estructura:plan.stop, nombre:`plan del sistema · ${G.s} de ${G.tf}`};
+  const L0=RANK&&RANK[0];
+  if(L0&&L0.x.dir&&!L0.x.fin){ const x=L0.x, s=x.dir==="long"?1:-1;
+    const inv=x.stop!=null?parseFloat(x.stop):(x.zona?(s>0?x.zona[0]:x.zona[1]):null);
+    let ent=D.mark; if(x.zona){ const borde=s>0?x.zona[1]:x.zona[0]; if(s*(D.mark-borde)>0) ent=borde; }
+    if(inv!=null&&isFinite(inv)&&s*(ent-inv)>0) F.patron={lado:s, entrada:ent, estructura:inv, nombre:`patrón líder · ${x.tipo} de ${L0.tf}`}; }
+  const ia=bitLeer().filter(x=>x.sym===SYM&&["Claude","ChatGPT","Gemini"].includes(x.src)&&x.dir&&Date.now()-x.ts<24*3600e3).pop();
+  if(ia) F.ia={lado:ia.dir==="long"?1:-1, entrada:ia.entrada, estructura:ia.stop, nombre:`${ia.src} · ${fechaCorta(ia.ts)}`};
+  const st=miraEstado(), fresco=st.ts&&Date.now()-st.ts<12*3600e3&&st.sym===SYM;
+  const lado=st.lado||(D.imp&&D.imp.manda?D.imp.manda.dir:1);
+  F.mia={lado:lado>0?1:-1, entrada:fresco&&+st.precio>0?+st.precio:D.mark, estructura:null, nombre:"tu idea", propia:true};
+  return F;
+}
+function pintarMira(){
+  const el=document.getElementById("mira"); if(!el||!LAST||!LECT) return;
+  const D=LAST.D, F=fuentesMira(), st=miraEstado();
+  const orden=[["sistema","Plan del sistema"],["patron","Patrón líder"],["ia","Última IA"],["mia","Mi idea"]];
+  const fuente=st.fuente&&F[st.fuente]?st.fuente:(F.sistema?"sistema":F.patron?"patron":"mia");
+  const I=F[fuente];
+  const v15=cerradas(D.v["15m"]||[]), a15=atr(v15)||0;
+  const estructura=I.propia?LECT.estructuraDetras(v15, I.lado, I.entrada):I.estructura;
+  const M=LECT.armarMira({lado:I.lado, entrada:I.entrada, precio:D.mark, estructura, atr15:a15, alcance:D.alc,
+    equity:LAST.eq, riesgoPct:LAST.riesgo, paso:STEP, minNocional:MINNOT});
+  if(!M){ MIRA_ULT=null; el.innerHTML=`<h2>Francotirador · la mira</h2><div class="sub nd">Sin precio de entrada para apuntar.</div>`; return; }
+  MIRA_ULT={...M, fuente, nombre:I.nombre, a15};
+  const tipoTxt=M.tipo==="limite"?"orden límite: el precio tiene que venir":M.tipo==="stop"?"orden stop: entra a mercado al romper":"límite al precio actual";
+  const stopTxt=M.porMinimo?"mínimo de 1.5%":M.conEstructura?`estructura ${f(M.estructura)} + ½ ATR de 15 m`:"½ ATR de 15 m";
+  const cDonde=t=>/más allá/.test(t)?"dn":/amplio/.test(t)?"wa":"up";
+  const r2=x=>`${x>=0?"+":"−"}${Math.abs(x).toFixed(2)}`;
+  el.innerHTML=`<h2>Francotirador · la mira</h2>
+    <div class="sub" style="margin:-4px 0 8px">Afina cualquier idea: entrada con orden límite, stop fuera del ruido y los 3 TP donde suele llegar el precio hoy, con la probabilidad de cada uno.</div>
+    <div class="chips">${orden.filter(([k])=>F[k]).map(([k,n])=>`<button class="chipb${k===fuente?" on":""}" onclick="miraElegir('${k}')">${n}</button>`).join("")}</div>
+    ${fuente==="mia"?`<div class="row" style="margin-top:8px;align-items:center">
+      <div style="flex:0 0 auto;display:flex;gap:6px"><button class="chipb${I.lado>0?" on up":""}" onclick="miraLado(1)">Largo</button><button class="chipb${I.lado<0?" on dn":""}" onclick="miraLado(-1)">Corto</button></div>
+      <div style="flex:1"><input id="miraPrecio" inputmode="decimal" value="${f(I.entrada)}" onchange="miraPrecio(this.value)" placeholder="precio de entrada"></div></div>`:""}
+    <div class="sub" style="margin-top:8px"><b class="${M.lado>0?"up":"dn"}">${M.lado>0?"LARGO":"CORTO"}</b> · ${I.nombre}</div>
+    <div class="exec" style="margin-top:6px">
+      <div class="b"><div class="k">Entrada</div><div class="n">${f(M.entrada)}</div><div class="x">${tipoTxt}</div></div>
+      <div class="b"><div class="k">Stop</div><div class="n dn">${f(M.stop)}</div><div class="x">${M.stopPct.toFixed(2)}% · ${stopTxt}</div></div></div>
+    <div class="exec3">${M.tps.map((t,i)=>`<div class="b"><div class="k">TP${i+1} · ${Math.round(t.peso*100)}%</div><div class="n">${f(t.px)}</div>
+      <div class="x">+${t.R.toFixed(2)}R · ${t.pct>=0?"+":""}${t.pct.toFixed(2)}%</div>
+      <div class="x"><b>llega ${Math.round(100*t.prob)}%</b></div><div class="x ${cDonde(t.donde)}">${t.donde}</div></div>`).join("")}</div>
+    <div class="kv" style="margin-top:8px"><span class="k">costo con orden límite</span><span class="v">${M.costoLimite.toFixed(2)}R</span></div>
+    <div class="kv"><span class="k">costo a mercado</span><span class="v">${M.costoMercado.toFixed(2)}R</span></div>
+    <div class="kv"><span class="k">si el precio se mueve al azar</span><span class="v dn">${r2(M.valorAzar)}R</span></div>
+    <div class="sub" style="text-align:right">la escalera vale solo lo que cuesta; lo que la haga ganar es la lectura</div>
+    <div class="kv"><span class="k">tamaño</span><span class="v">${M.qty.toLocaleString()} ${SYM} · ${M.nocional.toFixed(0)} USDT</span></div>
+    <div class="sub" style="text-align:right">arriesgas ${M.riesgoUsd.toFixed(2)} USDT (${LAST.riesgo}% de ${(+LAST.eq).toLocaleString()})</div>
+    ${M.avisos.map(a=>`<div class="sub wa">⚠ ${a}</div>`).join("")}
+    <div class="row" style="margin-top:10px;align-items:center"><div style="flex:1"><input id="miraEntre" inputmode="decimal" value="${f(M.entrada)}" placeholder="precio al que entraste"></div>
+      <div style="flex:0 0 112px"><button class="go" onclick="miraEntre()">Entré</button></div></div>
+    <div class="sub" id="miraMsg"></div>
+    <div class="sub nd" style="margin-top:6px">«Llega» es la probabilidad que da la distancia, con el stop a la entrada después del TP1; en la historia de WLD ningún diseño de francotirador se separó de ella.
+      Costo con la comisión de cuenta regular de Binance (0.02% con límite, 0.05% a mercado) más deslizamiento estimado.</div>`;
+}
+function miraElegir(k){ const st=miraEstado(); st.fuente=k; miraGuardar(st); pintarMira(); }
+function miraLado(l){ const st=miraEstado(); st.lado=l; st.fuente="mia"; if(!st.precio||!st.ts){ st.precio=LAST?LAST.D.mark:null; } st.ts=Date.now(); st.sym=SYM; miraGuardar(st); pintarMira(); }
+function miraPrecio(v){ const px=parseFloat(String(v).replace(",","."));
+  const st=miraEstado(); if(px>0){ st.precio=px; st.ts=Date.now(); st.sym=SYM; st.fuente="mia"; } miraGuardar(st); pintarMira(); }
+function miraEntre(){
+  const M=MIRA_ULT, out=$("#miraMsg"); if(!M||!LAST||!LECT) return;
+  const px=parseFloat(String($("#miraEntre").value).replace(",","."));
+  if(!(px>0)){ out.textContent="Escribe el precio al que entraste."; return; }
+  const D=LAST.D;
+  const X=LECT.armarMira({lado:M.lado, entrada:px, precio:D.mark, estructura:M.estructura, atr15:M.a15, alcance:D.alc,
+    equity:LAST.eq, riesgoPct:LAST.riesgo, paso:STEP, minNocional:MINNOT});
+  if(!X){ out.textContent="No pude armar el disparo con ese precio."; return; }
+  const rt=x=>TICK?Math.round(x/TICK)*TICK:x;
+  const Fl=lecturaFlujo(D), J=D.imp&&D.imp.manda;
+  const a=bitLeer(), ahora=Date.now(), id=ahora+"e";
+  a.push({id, src:"Emmanuel", sym:SYM, ts:ahora, dir:X.lado>0?"long":"short", entrada:px, stop:rt(X.stop), tps:X.tps.map(t=>rt(t.px)),
+    tipo:"mercado", origen:M.nombre, p1:X.tps[0].prob, costoR:X.tipo==="limite"?X.costoLimite:X.costoMercado,
+    contexto:{precio:D.mark, sesgo:LAST.SES?LAST.SES.etiqueta:null,
+      impulso:J?{marco:J.marco, dir:J.dir, devuelto:Math.round(J.devuelto)}:null,
+      flujo:Fl?{m5:Fl.v5.pct, m15:Fl.v15.pct, h1:Fl.v60.pct, liq15:Fl.l15, oi:Fl.oi?{dOi:Fl.oi.dOi, dPx:Fl.oi.dPx}:null}:null,
+      alcance:D.alc?{bloque:(LECT.ubicarEnAlcance(px,D.alc.bloque)||{}).nivel||null, dia:(LECT.ubicarEnAlcance(px,D.alc.dia)||{}).nivel||null}:null}});
+  bitGuardar(a);
+  out.innerHTML=`<span class="up">Registrada:</span> ${X.lado>0?"LARGO":"CORTO"} desde ${f(px)} · stop ${f(X.stop)} · TP ${X.tps.map(t=>f(t.px)).join(" / ")}.
+    La app la sigue sola y la cuenta en tu marcador. <a href="#" onclick="miraDeshacer('${id}');return false" style="color:var(--acc2)">Deshacer</a>`;
+  const b=document.getElementById("bitacora"); if(b) b.outerHTML=cardBitacora();
+}
+function miraDeshacer(id){
+  bitGuardar(bitLeer().filter(x=>x.id!==id));
+  const out=$("#miraMsg"); if(out) out.textContent="Quitada de la bitácora.";
+  const b=document.getElementById("bitacora"); if(b) b.outerHTML=cardBitacora();
+}
+
 // ── líneas nuevas para el bloque que se copia a las IA ──
 function lineasV5(D){
   const L=[];
@@ -2025,6 +2151,10 @@ function lineasV5(D){
     L.push(`ALCANCE bloque ${b.horas} GDL: abrió ${f(b.apertura)} · típico ${f(b.tipicoAbajo)}–${f(b.tipicoArriba)} · amplio ${f(b.amplioAbajo)}–${f(b.amplioArriba)} · hecho ${f(b.minimo)}–${f(b.maximo)} | día: típico ${f(d.tipicoAbajo)}–${f(d.tipicoArriba)} · amplio ${f(d.amplioAbajo)}–${f(d.amplioArriba)}`); }
   const F=lecturaFlujo(D);
   if(F) L.push(`FLUJO a mercado: 5m ${F.v5.pct!=null?F.v5.pct.toFixed(0)+"%":"s/d"} · 15m ${F.v15.pct!=null?F.v15.pct.toFixed(0)+"%":"s/d"} · 1h ${F.v60.pct!=null?F.v60.pct.toFixed(0)+"%":"s/d"} (positivo = compra)${F.oi?` · OI 1h ${F.oi.dOi.toFixed(2)}% con precio ${F.oi.dPx.toFixed(2)}%: ${F.oi.texto}`:""} · liquidaciones desde que abrí: largos ${vk(F.lTodo.largo)} / cortos ${vk(F.lTodo.corto)} USDT`);
+  if(MIRA_ULT){ const M=MIRA_ULT;
+    L.push(`FRANCOTIRADOR (${M.nombre}): ${M.lado>0?"LARGO":"CORTO"} entrada ${f(M.entrada)} (${M.tipo==="limite"?"orden límite":M.tipo==="stop"?"orden stop":"al precio"}) · stop ${f(M.stop)} (${M.stopPct.toFixed(2)}%) · `
+      +M.tps.map((t,i)=>`TP${i+1} ${f(t.px)} (+${t.R.toFixed(2)}R, llega ${Math.round(100*t.prob)}% por distancia, ${t.donde})`).join(" · ")
+      +` · costo ${M.costo.toFixed(2)}R`); }
   if(MED) L.push(`MEDIDO CON LA HISTORIA DE WLD (jul-2023 a nov-2026): el sesgo en tendencia acertó la dirección a 4h ${MED.SESGO.tendencia.acierta4h}% de las veces; los patrones confirmados llegan a su objetivo lo mismo que da la distancia; el tamaño del movimiento sí se repite.`);
   return L;
 }
@@ -2194,6 +2324,9 @@ function render(D, eq, estilo, E, sym){
       if(d){ d.tf=tf; d.atr=a; setups.push(d); }
   }
   if(TC.core) setups=setups.filter(s=>s.core);
+  // v6: el FVG no le gana al azar en la historia de WLD; se anota en el detalle pero no dispara el plan
+  const setupsFVG=setups.filter(s=>s.s==="FVG-entrada");
+  setups=setups.filter(s=>s.s!=="FVG-entrada");
   const tfEnt=E.tfs[1];
   // El sesgo manda en el ORDEN. Antes ganaba la prioridad de TF sin más, así que
   // un Mean-Reversion de 1m podía proponer SHORT mientras 1d/4h/1h iban al alza.
@@ -2251,7 +2384,8 @@ function render(D, eq, estilo, E, sym){
       ${SES.intens!=null?`<div class="sub" style="margin-top:4px">
         ⚡ Se <b>intensifica</b> si ${SES.dir==="long"?"supera":"pierde"} <b class="${SES.dir==="long"?"up":"dn"}">${f(SES.intens)}</b>
         (${SES.intensNota}, a ${(Math.abs(D.mark-SES.intens)/D.mark*100).toFixed(2)}% de aquí)</div>`:""}
-      ${MED?`<div class="sub nd" style="margin-top:7px">Medido con la historia de WLD: cuando marca tendencia, la dirección de las 4 horas siguientes coincidió ${MED.SESGO.tendencia.acierta4h}% de las veces. Es el mapa de quién manda, no un pronóstico.</div>`:""}
+      ${MED&&LECT?(()=>{ const t=MED.SESGO.tendencia, sm=LECT.semaforo({n:t.lecturas, exitos:Math.round(t.acierta4h/100*t.lecturas), azar:0.5, contra:"al azar"});
+        return `<div class="sub nd" style="margin-top:7px">${chipSem(sm)} Medido con la historia de WLD: cuando marca tendencia, la dirección de las 4 horas siguientes coincidió ${t.acierta4h}% de ${t.lecturas.toLocaleString()} veces. Es el mapa de quién manda, no un pronóstico.</div>`; })():""}
     </div>`);
   }
 
@@ -2269,8 +2403,9 @@ function render(D, eq, estilo, E, sym){
   if(!G){
     H.push(vcard("wt","SIN ENTRADA","ningún setup detectable ahora — el sesgo de arriba sigue siendo válido para cuando aparezca"));
     H.push(`<details><summary>¿Por qué sin entrada? · setups y catálogo</summary><div class="inner">
-      <div class="sub" style="padding-top:2px">Setups de <b>entrada</b> automáticos: 7 (Sweep+Reclaim,
-      BOS+Retest, FVG, EQH/EQL, Mean-Reversion, Momentum-NY, Impulso+Pullback). Aparte, el
+      <div class="sub" style="padding-top:2px">Setups de <b>entrada</b> automáticos: 6 (Sweep+Reclaim,
+      BOS+Retest, EQH/EQL, Mean-Reversion, Momentum-NY, Impulso+Pullback). El FVG ya no dispara planes:
+      en la historia de WLD sale peor que el azar. Aparte, el
       <b>catálogo de estructuras</b> vigila 45 tipos — está en la card de patrones, abajo.
       CHoCH+OB, OB-HTF, Wyckoff, Three-Drives y Range-HVN siguen siendo SEMI o MANUAL: si los
       ves en tu gráfico, mándame captura con <b>opera</b> y los evalúo yo.</div></div></details>`);
@@ -2453,6 +2588,9 @@ function render(D, eq, estilo, E, sym){
       ${p.cf.map(c=>`<div class="kv"><span class="k">${c[1]?'<span class="up">✓</span>':'<span class="nd">✗</span>'} ${c[0]}</span></div>`).join("")}</div>`);
   }
 
+  // v6: el francotirador como mira de cualquier idea
+  H.push(`<div class="card" id="mira"><h2>Francotirador · la mira</h2><div class="sub">calculando…</div></div>`);
+
   // v5: hasta dónde puede llegar y quién empuja ahora
   H.push(cardAlcance(D));
   H.push(`<div class="card" id="flujo"><h2>Flujo en vivo</h2><div class="sub">conectando con Binance…</div></div>`);
@@ -2507,7 +2645,7 @@ function render(D, eq, estilo, E, sym){
       <div class="sub" style="margin-left:20px">${s.n}</div>`).join("")
     : `<div class="nd" style="font-size:12.5px">ninguno de los detectables automáticamente.<br>
        CHoCH+OB, OB-HTF, Three-Drives y Range-HVN son SEMI; Wyckoff es MANUAL:
-       requieren que marques la estructura — no se inventan.</div>`}</div>`);
+       requieren que marques la estructura — no se inventan.</div>`}${setupsFVG.length?`<div class="sub nd" style="margin-top:6px">También hay ${setupsFVG.map(s=>`FVG ${s.d==="long"?"alcista":"bajista"} en ${s.tf}`).join(", ")}: sin ventaja medida, no dispara el plan.</div>`:""}</div>`);
 
   // ── QUÉ VIGILAR + CUÁNDO VOLVER ──
   if(!G || bloqueos.length){
@@ -2615,6 +2753,7 @@ function render(D, eq, estilo, E, sym){
   $("#out").innerHTML=H.join("").replace("__HERO__",_hero);
   wireSpark();
   conectarFlujo(sym); pintarFlujo();
+  try{ pintarMira(); }catch(e){ console.error("mira", e); }
   $("#clock").textContent=now.toLocaleTimeString("es-MX",{hour:"2-digit",minute:"2-digit"})+" · "+ses;
 }
 

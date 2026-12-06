@@ -361,3 +361,127 @@ export function leerVeredictoIA(texto) {
 }
 
 export const INSTRUCCION_IA = 'Al final de tu respuesta escribe una sola línea con este formato exacto, para que la app la registre y lleve la cuenta de tus aciertos: VEREDICTO IA: LONG o SHORT o ESPERAR · entrada <precio> · stop <precio> · TP1 <precio> · TP2 <precio> · TP3 <precio>';
+
+// ---------- Semáforo: ¿le gana al azar? ----------
+
+// Compara una tasa de aciertos contra lo que daría el azar (la pura distancia, o 50 % en dirección).
+// Verde solo con al menos `minimo` casos, el intervalo del 95 % completo arriba del azar y R neto positivo.
+// Ámbar: llega más que el azar con certeza, pero falta muestra o con costos no gana.
+// Rojo: con certeza, peor que el azar. Gris: no se distingue del azar.
+export function semaforo({ n, exitos, azar, R = null, minimo = 150, contra = 'por distancia' }) {
+  const fmt = x => Math.round(100 * x);
+  if (!n || n < 30) return { nivel: 'muestra', clase: 'nd', etiqueta: 'muestra chica', texto: `${n || 0} casos: todavía no alcanza para medir` };
+  const p = exitos / n;
+  const borde = p - azar;
+  const se = Math.sqrt(Math.max(p * (1 - p), azar * (1 - azar)) / n);
+  const lo = borde - 1.96 * se;
+  const hi = borde + 1.96 * se;
+  const texto = `${fmt(p)} % contra ${fmt(azar)} % ${contra} · ${n.toLocaleString('es-MX')} casos` +
+    (R != null ? ` · ${R >= 0 ? '+' : '−'}${Math.abs(R).toFixed(2)} R por operación` : '');
+  if (n >= minimo && lo > 0 && (R == null || R > 0)) return { nivel: 'verde', clase: 'up', etiqueta: 'le gana al azar', texto };
+  if (hi < 0) return { nivel: 'rojo', clase: 'dn', etiqueta: 'peor que el azar', texto };
+  if (lo > 0) return { nivel: 'ambar', clase: 'wa', etiqueta: R != null && R <= 0 ? 'llega más que el azar, pero con costos pierde' : 'arriba del azar, falta muestra', texto };
+  return { nivel: 'gris', clase: 'nd', etiqueta: R != null && R < 0 ? 'como el azar; con costos pierde' : 'como el azar', texto };
+}
+
+// Lo mismo para una lista de resultados en R (el azar vale cero antes de costos).
+export function semaforoR(lista, minimo = 150) {
+  const n = lista.length;
+  if (n < 30) return { nivel: 'muestra', clase: 'nd', etiqueta: 'muestra chica', n, media: n ? lista.reduce((s, x) => s + x, 0) / n : null, faltan: Math.max(0, minimo - n) };
+  const media = lista.reduce((s, x) => s + x, 0) / n;
+  const sd = Math.sqrt(lista.reduce((s, x) => s + (x - media) ** 2, 0) / (n - 1));
+  const lo = media - 1.96 * sd / Math.sqrt(n);
+  const hi = media + 1.96 * sd / Math.sqrt(n);
+  const base = { n, media, lo, hi, faltan: Math.max(0, minimo - n) };
+  if (n >= minimo && lo > 0) return { ...base, nivel: 'verde', clase: 'up', etiqueta: 'le gana al azar' };
+  if (hi < 0) return { ...base, nivel: 'rojo', clase: 'dn', etiqueta: 'peor que el azar' };
+  if (lo > 0) return { ...base, nivel: 'ambar', clase: 'wa', etiqueta: 'arriba del azar, falta muestra' };
+  return { ...base, nivel: 'gris', clase: 'nd', etiqueta: 'como el azar' };
+}
+
+// ---------- Francotirador: la mira ----------
+
+// Comisión de cuenta regular en Binance USD-M (límite 0.02 %, a mercado 0.05 %) y deslizamiento estimado a mercado.
+export const COMISION = { limite: 0.0002, mercado: 0.0005, desliz: 0.0003 };
+export const PESOS_TP = [0.4, 0.35, 0.25];
+
+// El mínimo (largo) o máximo (corto) de swing más cercano detrás de la entrada, en las últimas `ventana` velas.
+export function estructuraDetras(velas, lado, entrada, k = 3, ventana = 96) {
+  const v = (velas || []).slice(-ventana);
+  let mejor = null;
+  for (let i = k; i < v.length - k; i++) {
+    const x = v[i];
+    let es = true;
+    for (let j = 1; j <= k && es; j++) {
+      if (lado > 0 ? (v[i - j].l < x.l || v[i + j].l < x.l) : (v[i - j].h > x.h || v[i + j].h > x.h)) es = false;
+    }
+    if (!es) continue;
+    const nivel = lado > 0 ? x.l : x.h;
+    if (lado > 0 ? nivel < entrada && (mejor == null || nivel > mejor) : nivel > entrada && (mejor == null || nivel < mejor)) mejor = nivel;
+  }
+  if (mejor == null && v.length) {
+    const ext = lado > 0 ? Math.min(...v.slice(-24).map(x => x.l)) : Math.max(...v.slice(-24).map(x => x.h));
+    if (lado > 0 ? ext < entrada : ext > entrada) mejor = ext;
+  }
+  return mejor;
+}
+
+// Arma el disparo de cualquier idea: stop fuera del ruido, los 3 TP en los niveles que suele alcanzar
+// el precio en el bloque y en el día, la probabilidad de cada TP si el precio se mueve al azar
+// (lo que midió la historia de WLD), el costo con orden límite y a mercado, y el tamaño.
+// Con stop a la entrada después del TP1: TP1 = S/(S+d1), TP2 = TP1·d1/d2, TP3 = TP1·d1/d3.
+export function armarMira({ lado, entrada, precio, estructura = null, atr15 = 0, alcance = null, equity = 0, riesgoPct = 1,
+  paso = 0, minNocional = 0, comision = COMISION, minStopPct = 1.5 }) {
+  const s = lado > 0 ? 1 : -1;
+  if (!(entrada > 0)) return null;
+  precio = precio || entrada;
+  const conEstructura = estructura != null && s * (entrada - estructura) > 0;
+  let stop = (conEstructura ? estructura : entrada) - s * 0.5 * (atr15 || 0);
+  let porMinimo = false;
+  if (s * (entrada - stop) / entrada < minStopPct / 100) { stop = entrada * (1 - s * minStopPct / 100); porMinimo = true; }
+  const S = Math.abs(entrada - stop);
+  // niveles del alcance del lado del disparo, a partir de medio R
+  const cand = [];
+  if (alcance) for (const [nom, X] of [['bloque', alcance.bloque], ['día', alcance.dia]]) {
+    if (!X) continue;
+    cand.push({ px: s > 0 ? X.tipicoArriba : X.tipicoAbajo, donde: `típico del ${nom}` });
+    cand.push({ px: s > 0 ? X.amplioArriba : X.amplioAbajo, donde: `amplio del ${nom}` });
+  }
+  const orden = cand.filter(c => Number.isFinite(c.px) && s * (c.px - entrada) >= 0.5 * S).sort((a, b) => s * (a.px - b.px));
+  const niveles = [];
+  for (const c of orden) {
+    const u = niveles[niveles.length - 1];
+    if (u && Math.abs(c.px - u.px) < 0.15 * S) u.donde += ' y ' + c.donde;
+    else niveles.push({ ...c });
+  }
+  const tps = niveles.slice(0, 3);
+  const base = [0.8, 1.8, 3];
+  while (tps.length < 3) {
+    const prev = tps.length ? tps[tps.length - 1].px : null;
+    const px = prev == null ? entrada + s * base[0] * S : prev + s * S;
+    tps.push({ px, donde: alcance ? 'más allá de lo normal hoy' : `${base[tps.length]} R` });
+  }
+  const d = tps.map(t => Math.abs(t.px - entrada));
+  const p1 = S / (S + d[0]);
+  const prob = [p1, p1 * d[0] / d[1], p1 * d[0] / d[2]];
+  const fTP = PESOS_TP.reduce((a, w, i) => a + w * prob[i], 0);
+  const salida = fTP * comision.limite + (1 - fTP) * (comision.mercado + comision.desliz);
+  const costoLimite = (comision.limite + salida) * entrada / S;
+  const costoMercado = (comision.mercado + comision.desliz + salida) * entrada / S;
+  const dif = s * (precio - entrada) / entrada;
+  const tipo = dif > 0.0005 ? 'limite' : dif < -0.0005 ? 'stop' : 'precio';
+  const costo = tipo === 'stop' ? costoMercado : costoLimite;
+  const riesgoUsd = equity * riesgoPct / 100;
+  let qty = S > 0 ? riesgoUsd / S : 0;
+  if (paso > 0) qty = Math.floor(qty / paso + 1e-9) * paso;
+  const nocional = qty * entrada;
+  const avisos = [];
+  if (minNocional && nocional < minNocional) avisos.push(`el tamaño queda bajo el mínimo de Binance (${minNocional} USDT)`);
+  if (S / entrada > 0.035) avisos.push(`stop ancho (${(100 * S / entrada).toFixed(1)} %): el tamaño ya se ajustó para arriesgar lo mismo`);
+  return {
+    lado: s, entrada, stop, S, stopPct: 100 * S / entrada, porMinimo, conEstructura, estructura: conEstructura ? estructura : null,
+    tps: tps.map((t, i) => ({ px: t.px, donde: t.donde, R: d[i] / S, pct: 100 * s * (t.px - entrada) / entrada, prob: prob[i], peso: PESOS_TP[i] })),
+    tipo, costoLimite, costoMercado, costo, valorAzar: -costo,
+    riesgoUsd, qty, nocional, avisos,
+  };
+}
