@@ -323,6 +323,7 @@
   <div id="alinfo" class="sub" style="margin:-4px 2px 8px;display:none"></div>
 
   <div id="out"></div>
+  <div id="wld-evidence"></div>
 
   <div class="foot">
     Datos directos de Binance USD-M desde <b>este dispositivo</b> — sin servidor intermedio.<br>
@@ -3520,5 +3521,6 @@ document.addEventListener("visibilitychange",()=>{
   if(document.hidden){ try{ FLUJO.ws&&FLUJO.ws.close(); }catch(e){} }
   else if(LAST) conectarFlujo(LAST.symFull); });
 </script>
+<script src="./wld-evidence.js" defer></script>
 </body>
 </html>
