@@ -1,0 +1,277 @@
+{
+ "desde": "2026-12-23T00:00:00Z",
+ "hasta": "2026-12-23T00:00:00Z",
+ "actualizado": "2026-12-23T01:09:19Z",
+ "medido": {
+  "desde": "2023-07-24T00:00:00Z",
+  "hasta": "2026-12-22T00:00:00Z"
+ },
+ "avisos": [
+  {
+   "id": "retro",
+   "nombre": "Señal de 1 hora",
+   "medido": {
+    "n": 410,
+    "g": 294,
+    "r": 6.0,
+    "abiertas": 0,
+    "compra": {
+     "n": 115,
+     "g": 79,
+     "r": -0.3,
+     "abiertas": 0
+    },
+    "venta": {
+     "n": 295,
+     "g": 215,
+     "r": 8.4,
+     "abiertas": 0
+    },
+    "entre": [
+     -3,
+     14
+    ]
+   },
+   "prueba": {
+    "n": 0,
+    "g": 0,
+    "r": 0,
+    "abiertas": 0,
+    "compra": {
+     "n": 0,
+     "g": 0,
+     "r": 0,
+     "abiertas": 0
+    },
+    "venta": {
+     "n": 0,
+     "g": 0,
+     "r": 0,
+     "abiertas": 0
+    }
+   }
+  },
+  {
+   "id": "retro46",
+   "nombre": "La misma, sin primera salida",
+   "medido": {
+    "n": 410,
+    "g": 188,
+    "r": 16.9,
+    "abiertas": 0,
+    "compra": {
+     "n": 115,
+     "g": 46,
+     "r": 7.0,
+     "abiertas": 0
+    },
+    "venta": {
+     "n": 295,
+     "g": 142,
+     "r": 20.7,
+     "abiertas": 0
+    },
+    "entre": [
+     2,
+     32
+    ]
+   },
+   "prueba": {
+    "n": 0,
+    "g": 0,
+    "r": 0,
+    "abiertas": 0,
+    "compra": {
+     "n": 0,
+     "g": 0,
+     "r": 0,
+     "abiertas": 0
+    },
+    "venta": {
+     "n": 0,
+     "g": 0,
+     "r": 0,
+     "abiertas": 0
+    }
+   }
+  },
+  {
+   "id": "cruce60",
+   "nombre": "Cruce de EMA, 1 hora",
+   "medido": {
+    "n": 209,
+    "g": 150,
+    "r": 1.5,
+    "abiertas": 0,
+    "compra": {
+     "n": 70,
+     "g": 44,
+     "r": -16.3,
+     "abiertas": 0
+    },
+    "venta": {
+     "n": 139,
+     "g": 106,
+     "r": 10.5,
+     "abiertas": 0
+    },
+    "entre": [
+     -9,
+     12
+    ]
+   },
+   "prueba": {
+    "n": 0,
+    "g": 0,
+    "r": 0,
+    "abiertas": 0,
+    "compra": {
+     "n": 0,
+     "g": 0,
+     "r": 0,
+     "abiertas": 0
+    },
+    "venta": {
+     "n": 0,
+     "g": 0,
+     "r": 0,
+     "abiertas": 0
+    }
+   }
+  },
+  {
+   "id": "cruce15",
+   "nombre": "Cruce de EMA, 15 minutos",
+   "medido": {
+    "n": 1146,
+    "g": 764,
+    "r": -1.4,
+    "abiertas": 0,
+    "compra": {
+     "n": 430,
+     "g": 275,
+     "r": -7.1,
+     "abiertas": 0
+    },
+    "venta": {
+     "n": 716,
+     "g": 489,
+     "r": 2.0,
+     "abiertas": 0
+    },
+    "entre": [
+     -8,
+     4
+    ]
+   },
+   "prueba": {
+    "n": 0,
+    "g": 0,
+    "r": 0,
+    "abiertas": 0,
+    "compra": {
+     "n": 0,
+     "g": 0,
+     "r": 0,
+     "abiertas": 0
+    },
+    "venta": {
+     "n": 0,
+     "g": 0,
+     "r": 0,
+     "abiertas": 0
+    }
+   }
+  },
+  {
+   "id": "lorentz60",
+   "nombre": "Lorentzian, 1 hora",
+   "medido": {
+    "n": 145,
+    "g": 102,
+    "r": 2.7,
+    "abiertas": 0,
+    "compra": {
+     "n": 51,
+     "g": 35,
+     "r": 2.3,
+     "abiertas": 0
+    },
+    "venta": {
+     "n": 94,
+     "g": 67,
+     "r": 2.9,
+     "abiertas": 0
+    },
+    "entre": [
+     -6,
+     12
+    ]
+   },
+   "prueba": {
+    "n": 0,
+    "g": 0,
+    "r": 0,
+    "abiertas": 0,
+    "compra": {
+     "n": 0,
+     "g": 0,
+     "r": 0,
+     "abiertas": 0
+    },
+    "venta": {
+     "n": 0,
+     "g": 0,
+     "r": 0,
+     "abiertas": 0
+    }
+   }
+  },
+  {
+   "id": "lorentz15",
+   "nombre": "Lorentzian, 15 minutos",
+   "medido": {
+    "n": 632,
+    "g": 426,
+    "r": -3.7,
+    "abiertas": 0,
+    "compra": {
+     "n": 223,
+     "g": 135,
+     "r": -10.1,
+     "abiertas": 0
+    },
+    "venta": {
+     "n": 409,
+     "g": 291,
+     "r": -0.2,
+     "abiertas": 0
+    },
+    "entre": [
+     -8,
+     1
+    ]
+   },
+   "prueba": {
+    "n": 0,
+    "g": 0,
+    "r": 0,
+    "abiertas": 0,
+    "compra": {
+     "n": 0,
+     "g": 0,
+     "r": 0,
+     "abiertas": 0
+    },
+    "venta": {
+     "n": 0,
+     "g": 0,
+     "r": 0,
+     "abiertas": 0
+    }
+   }
+  }
+ ],
+ "cerradas": [],
+ "abiertas": []
+}

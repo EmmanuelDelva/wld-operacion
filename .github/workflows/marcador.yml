@@ -1,0 +1,33 @@
+# Rehace marcador/marcador.json con los archivos públicos de Binance. Gratis, sin llaves y sin mandar órdenes.
+# Binance publica el día anterior entre las 08:00 y las 13:30 UTC; por eso corre dos veces: 06:23 y 13:23 en Guadalajara.
+name: Marcador de avisos
+on:
+  schedule:
+    - cron: '23 12,19 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['marcador/*.py', '.github/workflows/marcador.yml']
+permissions:
+  contents: write
+concurrency: marcador
+jobs:
+  marcador:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install -q numpy pandas numba
+      - run: python marcador/calcula.py
+      - name: Guardar si cambió
+        run: |
+          git add marcador/marcador.json
+          git diff --cached --quiet && { echo "sin cambios"; exit 0; }
+          git config user.name "marcador"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "marcador: datos hasta $(python -c "import json; print(json.load(open('marcador/marcador.json'))['hasta'][:16].replace('T', ' '))") UTC"
+          git pull -q --rebase origin main
+          git push -q

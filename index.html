@@ -269,6 +269,33 @@
   button.chipb.on{color:var(--tx);border-color:var(--acc);background:var(--acc-soft)}
   button.chipb.on.up{color:var(--ok);border-color:rgba(47,209,140,.6);background:var(--ok-soft)}
   button.chipb.on.dn{color:var(--no);border-color:rgba(255,84,104,.6);background:var(--no-soft)}
+  /* ── señal de 1 hora en vivo y marcador (motor/vivo.js) ── */
+  .vv-cab{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px;font-size:11px;
+    color:var(--dim2);text-transform:uppercase;letter-spacing:.9px;font-weight:750}
+  .vv-cab .pill{text-transform:none;letter-spacing:0}
+  .vv-va{font-size:15px;font-weight:750;letter-spacing:0;margin-left:4px;white-space:nowrap}
+  .vv-barra{position:relative;height:10px;border-radius:5px;background:rgba(0,0,0,.34);margin:18px 0 7px}
+  .vv-tramo{position:absolute;top:0;bottom:0;border-radius:5px}
+  .vv-tramo.si{background:var(--ok)} .vv-tramo.no{background:var(--no)}
+  .vv-barra i{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--dim);opacity:.75}
+  .vv-barra b{position:absolute;top:-4px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--tx);border:4px solid var(--bg)}
+  .vv-ejes{position:relative;height:17px;font-size:10.5px;color:var(--dim2)}
+  .vv-ejes span{position:absolute;white-space:nowrap} .vv-ejes .m{transform:translateX(-50%)}
+  .vv-haz{margin-top:10px;padding:10px 13px;background:rgba(0,0,0,.28);border-radius:9px;font-size:13.5px;line-height:1.5}
+  .vv-haz b{display:block;font-size:9.5px;color:var(--dim2);text-transform:uppercase;letter-spacing:.75px;font-weight:750}
+  .verd .vv-haz+.sub{margin-top:9px}
+  .vv-pasos{margin-top:9px}
+  .vv-pasos div{display:flex;gap:8px;padding:4px 0;font-size:13.5px;line-height:1.45;color:var(--dim)}
+  .vv-pasos i{flex:0 0 15px;font-style:normal;text-align:center;color:var(--dim2)}
+  .vv-pasos .si{color:var(--tx)} .vv-pasos .si i{color:var(--ok);font-weight:800}
+  .vv-tabla td,.vv-tabla th{padding-left:7px} .vv-tabla td:first-child,.vv-tabla th:first-child{padding-left:0}
+  .vv-tabla td{white-space:nowrap} .vv-tabla td:first-child{white-space:normal;line-height:1.35}
+  .vv-tabla th{text-transform:none;letter-spacing:0;font-size:11px} .vv-tabla tr.s th{font-size:10.5px;font-weight:600}
+  .vv-tabla small{color:var(--dim2);font-size:10px;margin-left:4px}
+  .vv-tabla i{display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:var(--dim2);vertical-align:1px}
+  .vv-tabla i.si{background:var(--ok)} .vv-tabla i.no{background:var(--no)}
+  .vv-op{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:13px}
+  .vv-op>b{white-space:nowrap} .vv-op span{display:block;font-size:12px;color:var(--dim2);line-height:1.45}
 </style>
 </head>
 <body>
@@ -281,6 +308,9 @@
     <span class="badge" id="clock">—</span>
     <span class="badge" id="venue">BINANCE</span>
   </div>
+
+  <div id="vivo"></div>
+  <div id="marcador"></div>
 
   <div class="chips" id="chips"></div>
 
@@ -3520,5 +3550,6 @@ document.addEventListener("visibilitychange",()=>{
   if(document.hidden){ try{ FLUJO.ws&&FLUJO.ws.close(); }catch(e){} }
   else if(LAST) conectarFlujo(LAST.symFull); });
 </script>
+<script type="module" src="./motor/vivo.js"></script>
 </body>
 </html>

@@ -7,10 +7,18 @@ Perp WLD sigue igual en su propio repositorio; esta app no lo toca. Lo que guard
 ## Cómo funciona
 
 - Corre en el navegador del teléfono o de la computadora y pide los datos a Binance desde ese mismo aparato. No hay servidor en medio.
+- Lo único que no viene de Binance es el marcador de avisos: un archivo de este repositorio que GitHub rehace solo dos veces al día, gratis.
 - No guarda llaves ni contraseñas y no manda órdenes. Las operaciones las pones tú en Binance.
 - Lee 12 temporalidades: pide diez a Binance (1 m, 3 m, 5 m, 15 m, 30 m, 1 h, 2 h, 4 h, 1 D y 1 S) y arma 45 m y 3 h en el aparato. La primera vez baja la historia completa; después solo las últimas velas, para gastar pocos datos.
 
 ## Qué muestra, de arriba hacia abajo
+
+Arriba de todo, desde el 22 de diciembre de 2026:
+
+- **Señal de 1 hora, en vivo** (a prueba, sin dinero). Con operación abierta: entrada, stop, primera salida, salida final, dónde va el precio y qué hacer. Sin operación: qué condiciones ya se cumplen y qué falta. Es la misma regla del indicador “Señal WLD 1 hora” de TradingView: el precio regresa a la EMA 20 en velas de 1 hora, a favor de la tendencia de 4 horas y con el interés abierto mayor que 4 horas antes. Stop a 3 veces lo que WLD se mueve en una hora (ATR de 14), la mitad sale a 1.5 y el stop pasa a la entrada, el resto a 6, cierre a las 72 horas.
+- **Marcador de tus avisos**: cómo ha salido cada aviso de Telegram en 3 años y cómo va saliendo en la prueba, con compras y ventas por separado. Cuenta desde el 22 de diciembre a las 18:00 de Guadalajara.
+
+Y después:
 
 1. **Precio y gráfico** con la entrada, el stop, los tres TP y los niveles donde se rompe o se intensifica el sesgo.
 2. **Sesgo del mercado con las 12 temporalidades**. Manda el grande: 1 S, 1 D y 4 h pesan 60 %.
@@ -42,6 +50,8 @@ Hace falta Node 18 o más nuevo.
 
 ```
 node pruebas/lectura.mjs        # lectura, mira y semáforo, con datos fabricados
+node pruebas/retroceso.mjs      # la señal de 1 hora; con un archivo de referencia la compara con Python (410 de 410 operaciones iguales)
+python3 marcador/calcula.py     # rehace el marcador; con --medido, toda la historia (necesita numpy, pandas y numba)
 python3 pruebas/francotiradores/medir_gemini.py <velas de 5 m en JSON>       # y medir_modalidades.py, medir_agotamiento.py
 node pruebas/medir-impulsos.mjs <velas de 5 m en JSON> <salida.json>
 node pruebas/medir-patrones.mjs index.html <velas de 5 m en JSON> <salida.json>
@@ -55,6 +65,9 @@ Las velas de 5 m salen de `data.binance.vision` (el archivo público de Binance)
 - `index.html`: la app (la lectura y la pantalla).
 - `motor/lectura.js`: impulsos, alcance, flujo, bitácora, respuestas de las IA, la mira y el semáforo. Corre igual en el teléfono y en Node.
 - `motor/medido.js`: lo medido con la historia.
+- `motor/retroceso.js` y `motor/vivo.js`: la señal de 1 hora y las dos tarjetas de arriba.
+- `marcador/`: `calcula.py` vuelve a sacar cada aviso con las velas públicas de Binance; `marcador.json` es lo que lee la app y `medido.json` lo de 3 años. `lorentzian.py` es un port a Python del indicador “Machine Learning: Lorentzian Classification” de jdehorty, con su licencia MPL 2.0.
+- `.github/workflows/marcador.yml`: la corrida automática, a las 06:23 y 13:23 de Guadalajara.
 - `pruebas/`: pruebas y mediciones; `pruebas/francotiradores/` tiene la medición de los diseños de las tres IA.
 - `respaldo/`: la vista de francotirador y mapa del día de la versión 4, con su motor, reglas, evidencia y pruebas. Sigue abriendo en `respaldo/operacion.html`, pero ya no se usa.
 
