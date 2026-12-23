@@ -31,6 +31,7 @@ if (f) {
   }
   console.log(`Python ${ref.length} operaciones, app ${cerr.length}, distintas ${malos}`);
   assert.equal(malos, 0);
+  const u = lee([...v, { ...v.at(-1), t: fin }], oi, fin + 60e3, 1.02 * oi.get(fin - 3 * HORA)); assert.ok(Math.abs(u.dOI - 0.02) < 1e-9);
   // con las 1,500 velas que pide la app debe salir lo mismo que con toda la historia
   const c = v.slice(-1500), k = lee(c, oi, fin), a = r.cerradas.filter(o => o.t0 > c[300].t).map(o => o.t0 + ':' + o.lado + ':' + o.fin), b = k.cerradas.filter(o => o.t0 > c[300].t).map(o => o.t0 + ':' + o.lado + ':' + o.fin);
   assert.deepEqual(a, b); console.log('con 1,500 velas:', b.length, 'operaciones iguales; tendencia', r.lado, k.lado, 'EMA', r.eR.toFixed(5), k.eR.toFixed(5));

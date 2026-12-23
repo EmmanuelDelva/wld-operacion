@@ -61,7 +61,8 @@ export function sigue(op, v, desde, viva = null) {
 }
 
 // Lee todo de una vez: qué operación está viva, qué falta para la siguiente y qué ha cerrado.
-export function lee(velas, oi, ahora) {
+// `oiVivo` es el interés abierto de este momento (opcional): se compara como lo hará la vela al cerrar, contra 4 horas antes de su cierre.
+export function lee(velas, oi, ahora, oiVivo = null) {
   const v = velas.filter(x => x.t + HORA <= ahora), viva = velas.find(x => x.t <= ahora && x.t + HORA > ahora) || null;
   const I = indicadores(v), n = v.length - 1, ops = [];
   let sinOI = false;
@@ -77,7 +78,8 @@ export function lee(velas, oi, ahora) {
   const eRviva = viva ? eR + (viva.c - eR) * 2 / 21 : eR, eLviva = viva ? eL + (viva.c - eL) * 2 / 51 : eL;
   const separada = [0, 1, 2].every(k => lado === 1 ? v[n - k].l > I.eR[n - k] : v[n - k].h < I.eR[n - k]);
   const toca = !!viva && (lado === 1 ? viva.l <= eRviva : viva.h >= eRviva);
-  let dOI = null;
+  const antes = viva && oi.get(viva.t - 3 * HORA);
+  let dOI = oiVivo && antes ? oiVivo / antes - 1 : null;
   for (let k = 0; k < 3 && dOI === null; k++) dOI = cambioOI(oi, v[n - k].t);
   return {
     px, lado, eR: eRviva, eL: eLviva, mov, dOI, sinOI,

@@ -115,7 +115,8 @@ async function refresca() {
       for (const x of await pide('/futures/data/openInterestHist', { symbol: SIM, period: '1h', limit: oi.size ? 12 : 500 })) oi.set(+x.timestamp, +x.sumOpenInterest);
       if (oi.has(h)) oiHora = h;
     }
-    const L = lee(velas, oi, Date.now()), med = MARC && MARC.avisos.find(a => a.id === 'retro').medido;
+    const vivo = await pide('/fapi/v1/openInterest', { symbol: SIM }).then(x => +x.openInterest, () => null);
+    const L = lee(velas, oi, Date.now(), vivo), med = MARC && MARC.avisos.find(a => a.id === 'retro').medido;
     pintado = tarjetaViva(L, Date.now(), med); pinta('vivo', pintado);
   } catch (e) {
     if (!pintado) pinta('vivo', `<div class="card"><h2>Señal de 1 hora</h2><div class="sub">No pude leer Binance; lo intento otra vez en un minuto.</div></div>`);
