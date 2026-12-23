@@ -16,7 +16,7 @@ Perp WLD sigue igual en su propio repositorio; esta app no lo toca. Lo que guard
 Arriba de todo, desde el 22 de diciembre de 2026:
 
 - **Señal de 1 hora, en vivo** (a prueba, sin dinero). Con operación abierta: entrada, stop, primera salida, salida final, dónde va el precio y qué hacer. Sin operación: qué condiciones ya se cumplen y qué falta. Es la misma regla del indicador “Señal WLD 1 hora” de TradingView: el precio regresa a la EMA 20 en velas de 1 hora, a favor de la tendencia de 4 horas y con el interés abierto mayor que 4 horas antes. Stop a 3 veces lo que WLD se mueve en una hora (ATR de 14), la mitad sale a 1.5 y el stop pasa a la entrada, el resto a 6, cierre a las 72 horas.
-- **Marcador de tus avisos**: cómo han salido la señal, los cruces de EMA y el Lorentzian en 3 años y cómo va saliendo en la prueba, con compras y ventas por separado. Cuenta desde el 22 de diciembre a las 18:00 de Guadalajara. WLD-OS no aparece: su indicador solo corre en TradingView.
+- **Marcador de tus avisos**: cómo han salido la señal, los cruces de EMA y el Lorentzian en 3 años y cómo van en la prueba, con compras y ventas por separado. Cuenta desde el 22 de diciembre a las 18:00 de Guadalajara. WLD-OS no aparece: su indicador solo corre en TradingView.
 
 Y después:
 
